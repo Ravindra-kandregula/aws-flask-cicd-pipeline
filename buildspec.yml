@@ -1,0 +1,30 @@
+version: 0.2
+
+env:
+  secrets-manager:
+    DOCKER_REGISTRY_USERNAME: "docker-hub-credentials:DOCKER_HUB_USERNAME"
+    DOCKER_REGISTRY_PASSWORD: "docker-hub-credentials:DOCKER_HUB_PASSWORD"
+  variables:
+    IMAGE_REPO_NAME: "ravindrakandregula/flask-app"
+    IMAGE_TAG: "latest"
+
+phases:
+  pre_build:
+    commands:
+      - echo "Logging in to Docker Hub..."
+      - echo "$DOCKER_REGISTRY_PASSWORD" | docker login -u "$DOCKER_REGISTRY_USERNAME" --password-stdin
+  build:
+    commands:
+      - echo "Building the Docker image..."
+      - docker build -t $IMAGE_REPO_NAME:$IMAGE_TAG .
+  post_build:
+    commands:
+      - echo "Pushing the Docker image..."
+      - docker push $IMAGE_REPO_NAME:$IMAGE_TAG
+      - echo "Writing deployment artifacts..."
+      - printf '[{"name":"appspec.yml","value":"appspec.yml"}]' > taskdefinition.json
+
+artifacts:
+  files:
+    - appspec.yml
+    - scripts/**/*
